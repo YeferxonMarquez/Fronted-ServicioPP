@@ -2,7 +2,7 @@ const STORAGE_KEY = "ss_api_base";
 
 const Api = {
   getBase() {
-    return localStorage.getItem(STORAGE_KEY) || "http://localhost:8080/appInicial";
+    return localStorage.getItem(STORAGE_KEY) || "http://localhost:9090/appInicial";
   },
 
   setBase(url) {
@@ -59,6 +59,18 @@ const Api = {
 };
 
 const resources = {
+  municipios: {
+    list: () => Api.get("/municipios/listar"),
+    create: (data) => Api.post("/municipios/insertar", data),
+    update: (data) => Api.put("/municipios/actualizar", data),
+    remove: (id) => Api.del(`/municipios/eliminar/${id}`),
+  },
+  entidades: {
+    list: () => Api.get("/entidades/listar"),
+    create: (data) => Api.post("/entidades/insertar", data),
+    update: (data) => Api.put("/entidades/actualizar", data),
+    remove: (id) => Api.del(`/entidades/eliminar/${id}`),
+  },
   usuarios: {
     list: () => Api.get("/usuarios/listar"),
     create: (data) => Api.post("/usuarios/insertar", data),

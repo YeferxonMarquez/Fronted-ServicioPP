@@ -2,6 +2,8 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
 const state = {
+  municipios: [],
+  entidades: [],
   usuarios: [],
   estudiantes: [],
   convocatorias: [],
@@ -108,6 +110,32 @@ async function loadResource(key, loader, render) {
     setStatus("Error de conexión", "error");
     showToast(error.message || "No se pudo cargar la información", true);
   }
+}
+
+function fillDatalist(id, items, labelFn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = items.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(labelFn(item))}</option>`).join("");
+}
+
+function renderMunicipios(items) {
+  fillDatalist("municipiosDatalist", items, (i) => `${i.nombre || ""} (${i.codigoDane || ""})`.trim());
+  renderRows("tablaMunicipios", items,
+    [(i) => i.id, (i) => i.nombre, (i) => i.codigoDane],
+    (i) => `<button class="btn btn-edit" data-edit="municipio" data-id="${i.id}">Editar</button>
+            <button class="btn btn-danger" data-delete="municipio" data-id="${i.id}">Eliminar</button>`
+  );
+  $("#statMunicipios").textContent = items.length;
+}
+
+function renderEntidades(items) {
+  fillDatalist("entidadesDatalist", items, (i) => `${i.nombre || ""} - ${i.nit || ""}`.trim());
+  renderRows("tablaEntidades", items,
+    [(i) => i.id, (i) => i.nombre, (i) => i.nit, (i) => i.sector, (i) => i.idMunicipio, (i) => i.estadoValidacion],
+    (i) => `<button class="btn btn-edit" data-edit="entidad" data-id="${i.id}">Editar</button>
+            <button class="btn btn-danger" data-delete="entidad" data-id="${i.id}">Eliminar</button>`
+  );
+  $("#statEntidades").textContent = items.length;
 }
 
 function renderUsuarios(items) {
@@ -221,6 +249,8 @@ function renderCertificados(items) {
 
 async function refreshAll() {
   await Promise.allSettled([
+    loadResource("municipios", resources.municipios.list, renderMunicipios),
+    loadResource("entidades", resources.entidades.list, renderEntidades),
     loadResource("usuarios", resources.usuarios.list, renderUsuarios),
     loadResource("estudiantes", resources.estudiantes.list, renderEstudiantes),
     loadResource("convocatorias", resources.convocatorias.list, renderConvocatorias),
@@ -231,6 +261,8 @@ async function refreshAll() {
 function setupNavigation() {
   const titles = {
     dashboard: ["Resumen", "Inicio"],
+    municipios: ["Catálogos", "Municipios"],
+    entidades: ["Catálogos", "Entidades receptoras"],
     usuarios: ["Administración", "Usuarios"],
     estudiantes: ["Administración", "Estudiantes"],
     convocatorias: ["Gestión", "Convocatorias"],
@@ -296,6 +328,8 @@ function bindEdits() {
     if (editBtn) {
       const { edit, id } = editBtn.dataset;
       const map = {
+        municipio: [state.municipios, "formMunicipio", "municipioId"],
+        entidad: [state.entidades, "formEntidad", "entidadId"],
         usuario: [state.usuarios, "formUsuario", "usuarioId"],
         estudiante: [state.estudiantes, "formEstudiante", "estudianteId"],
         convocatoria: [state.convocatorias, "formConvocatoria", "convocatoriaId"],
@@ -320,6 +354,8 @@ function bindEdits() {
       if (!confirmed) return;
       try {
         setStatus("Eliminando...", "idle");
+        if (type === "municipio") await resources.municipios.remove(id);
+        if (type === "entidad") await resources.entidades.remove(id);
         if (type === "usuario") await resources.usuarios.remove(id);
         if (type === "estudiante") await resources.estudiantes.remove(id);
         if (type === "convocatoria") await resources.convocatorias.remove(id);
@@ -336,6 +372,8 @@ function bindEdits() {
 }
 
 async function reloadByType(type) {
+  if (type === "municipio") return loadResource("municipios", resources.municipios.list, renderMunicipios);
+  if (type === "entidad") return loadResource("entidades", resources.entidades.list, renderEntidades);
   if (type === "usuario") return loadResource("usuarios", resources.usuarios.list, renderUsuarios);
   if (type === "estudiante") return loadResource("estudiantes", resources.estudiantes.list, renderEstudiantes);
   if (type === "convocatoria") return loadResource("convocatorias", resources.convocatorias.list, renderConvocatorias);
@@ -344,6 +382,8 @@ async function reloadByType(type) {
 }
 
 function bindRefreshButtons() {
+  $("#refreshMunicipios").addEventListener("click", () => loadResource("municipios", resources.municipios.list, renderMunicipios));
+  $("#refreshEntidades").addEventListener("click", () => loadResource("entidades", resources.entidades.list, renderEntidades));
   $("#refreshUsuarios").addEventListener("click", () => loadResource("usuarios", resources.usuarios.list, renderUsuarios));
   $("#refreshEstudiantes").addEventListener("click", () => loadResource("estudiantes", resources.estudiantes.list, renderEstudiantes));
   $("#refreshConvocatorias").addEventListener("click", () => loadResource("convocatorias", resources.convocatorias.list, renderConvocatorias));
@@ -367,6 +407,8 @@ function setupApiBase() {
 }
 
 function initForms() {
+  bindForm("formMunicipio", resources.municipios, { idField: "id", hiddenId: "municipioId", numeric: ["id"] }, () => loadResource("municipios", resources.municipios.list, renderMunicipios));
+  bindForm("formEntidad", resources.entidades, { idField: "id", hiddenId: "entidadId", numeric: ["id", "idMunicipio"] }, () => loadResource("entidades", resources.entidades.list, renderEntidades));
   bindForm("formUsuario", resources.usuarios, { idField: "id", hiddenId: "usuarioId", numeric: ["id"] }, () => loadResource("usuarios", resources.usuarios.list, renderUsuarios));
   bindForm("formEstudiante", resources.estudiantes, { idField: "id", hiddenId: "estudianteId", numeric: ["id", "idUsuario", "idMunicipio"] }, () => loadResource("estudiantes", resources.estudiantes.list, renderEstudiantes));
   bindForm("formConvocatoria", resources.convocatorias, { idField: "id", hiddenId: "convocatoriaId", numeric: ["id", "idMunicipio", "cupos"], date: ["fechaApertura", "fechaCierre"] }, () => loadResource("convocatorias", resources.convocatorias.list, renderConvocatorias));
@@ -376,6 +418,8 @@ function initForms() {
   bindForm("formHoras", resources.horas, { numeric: ["idPostulacionOferta", "horasTrabajadas"], date: ["fecha"] }, () => loadResource("horas", resources.horas.list, renderHoras));
   bindForm("formCertificado", resources.certificados, { numeric: ["idEstudiante", "horasTotales"], date: ["fechaEmision"] }, () => loadResource("certificados", resources.certificados.list, renderCertificados));
 
+  bindReset("resetMunicipio", "formMunicipio", "municipioId");
+  bindReset("resetEntidad", "formEntidad", "entidadId");
   bindReset("resetUsuario", "formUsuario", "usuarioId");
   bindReset("resetEstudiante", "formEstudiante", "estudianteId");
   bindReset("resetConvocatoria", "formConvocatoria", "convocatoriaId");

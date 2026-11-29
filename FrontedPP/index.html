@@ -20,6 +20,12 @@
         <button class="nav-item active" data-section="dashboard">
           <span class="nav-icon">▣</span><span>Inicio</span>
         </button>
+        <button class="nav-item" data-section="municipios">
+          <span class="nav-icon">◍</span><span>Municipios</span>
+        </button>
+        <button class="nav-item" data-section="entidades">
+          <span class="nav-icon">▤</span><span>Entidades</span>
+        </button>
         <button class="nav-item" data-section="usuarios">
           <span class="nav-icon">◉</span><span>Usuarios</span>
         </button>
@@ -44,7 +50,7 @@
       </nav>
       <div class="sidebar-footer">
         <label class="config-label" for="apiBase">API base</label>
-        <input id="apiBase" class="config-input" type="text" value="http://localhost:8080/appInicial" spellcheck="false">
+        <input id="apiBase" class="config-input" type="text" value="http://localhost:9090/appInicial" spellcheck="false">
         <button id="saveApiBase" class="btn btn-ghost btn-sm">Guardar</button>
       </div>
     </aside>
@@ -62,6 +68,14 @@
 
       <section id="section-dashboard" class="section active">
         <div class="stats-grid">
+          <div class="stat-card">
+            <p class="stat-label">Municipios</p>
+            <p class="stat-value" id="statMunicipios">-</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Entidades</p>
+            <p class="stat-value" id="statEntidades">-</p>
+          </div>
           <div class="stat-card">
             <p class="stat-label">Usuarios</p>
             <p class="stat-value" id="statUsuarios">-</p>
@@ -85,6 +99,58 @@
           </div>
           <p class="panel-text">Desde este panel puedes administrar la información del proyecto de servicio social. Usa el menú lateral para gestionar usuarios, estudiantes, convocatorias, ofertas, postulaciones, registros de horas y certificados.</p>
           <p class="panel-text muted">Configura la URL base de la API en la parte inferior del menú si tu backend corre en otra dirección.</p>
+        </div>
+      </section>
+
+      <section id="section-municipios" class="section">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Municipios</h3>
+            <button class="btn" id="refreshMunicipios">Actualizar</button>
+          </div>
+          <form id="formMunicipio" class="form-grid">
+            <input type="hidden" name="id" id="municipioId">
+            <label>Nombre<input name="nombre"></label>
+            <label>Código DANE<input name="codigoDane" required></label>
+            <div class="form-actions">
+              <button type="submit" class="btn">Guardar</button>
+              <button type="button" class="btn btn-ghost" id="resetMunicipio">Limpiar</button>
+            </div>
+          </form>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>ID</th><th>Nombre</th><th>Código DANE</th><th>Acciones</th></tr></thead>
+              <tbody id="tablaMunicipios"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-entidades" class="section">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Entidades receptoras</h3>
+            <button class="btn" id="refreshEntidades">Actualizar</button>
+          </div>
+          <form id="formEntidad" class="form-grid">
+            <input type="hidden" name="id" id="entidadId">
+            <label>Nombre<input name="nombre" required></label>
+            <label>NIT<input name="nit" required></label>
+            <label>Sector<input name="sector"></label>
+            <label>Dirección<input name="direccion"></label>
+            <label>ID Municipio<input name="idMunicipio" type="number" list="municipiosDatalist"></label>
+            <label>Estado validación<input name="estadoValidacion" placeholder="APROBADA"></label>
+            <div class="form-actions">
+              <button type="submit" class="btn">Guardar</button>
+              <button type="button" class="btn btn-ghost" id="resetEntidad">Limpiar</button>
+            </div>
+          </form>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>ID</th><th>Nombre</th><th>NIT</th><th>Sector</th><th>Municipio</th><th>Estado</th><th>Acciones</th></tr></thead>
+              <tbody id="tablaEntidades"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -126,7 +192,7 @@
             <input type="hidden" name="id" id="estudianteId">
             <label>ID Usuario<input name="idUsuario" type="number" required></label>
             <label>Documento<input name="documentoIdentidad" required></label>
-            <label>ID Municipio<input name="idMunicipio" type="number"></label>
+            <label>ID Municipio<input name="idMunicipio" type="number" list="municipiosDatalist"></label>
             <label>Universidad<input name="universidad"></label>
             <div class="form-actions">
               <button type="submit" class="btn">Guardar</button>
@@ -151,7 +217,7 @@
           <form id="formConvocatoria" class="form-grid">
             <input type="hidden" name="id" id="convocatoriaId">
             <label>Nombre<input name="nombre" required></label>
-            <label>ID Municipio<input name="idMunicipio" type="number" required></label>
+            <label>ID Municipio<input name="idMunicipio" type="number" list="municipiosDatalist" required></label>
             <label>Fecha apertura<input name="fechaApertura" type="date"></label>
             <label>Fecha cierre<input name="fechaCierre" type="date"></label>
             <label>Cupos<input name="cupos" type="number"></label>
@@ -178,7 +244,7 @@
           </div>
           <form id="formOferta" class="form-grid">
             <input type="hidden" name="id" id="ofertaId">
-            <label>ID Entidad<input name="idEntidad" type="number"></label>
+            <label>ID Entidad<input name="idEntidad" type="number" list="entidadesDatalist"></label>
             <label>Título<input name="titulo" required></label>
             <label class="full">Descripción<textarea name="descripcion" rows="2"></textarea></label>
             <label>Cupos disponibles<input name="cuposDisponibles" type="number"></label>
@@ -308,6 +374,8 @@
     </main>
   </div>
 
+  <datalist id="municipiosDatalist"></datalist>
+  <datalist id="entidadesDatalist"></datalist>
   <div id="toast" class="toast" aria-live="polite"></div>
   <script src="js/api.js"></script>
   <script src="js/app.js"></script>
